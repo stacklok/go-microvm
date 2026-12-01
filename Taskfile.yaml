@@ -88,14 +88,20 @@ tasks:
       - cp -f $(brew --prefix libkrunfw)/lib/libkrunfw.{{.LIBKRUNFW_MAJOR}}.dylib bin/
       - cp -f $(brew --prefix libepoxy)/lib/libepoxy.0.dylib bin/
       # virglrenderer is provided by different formulas over time (virglrenderer,
-      # virglrenderer-krun), so copy whatever libkrun actually links against
-      - cp -f "$(otool -L bin/libkrun.{{.LIBKRUN_MAJOR}}.dylib | awk '/libvirglrenderer/ {print $1}')" bin/libvirglrenderer.1.dylib
+      # virglrenderer-krun), and newer libkrun bottles no longer link it at all,
+      # so bundle it only when libkrun actually links against it
+      - |
+        rm -f bin/libvirglrenderer.1.dylib
+        virgl=$(otool -L bin/libkrun.{{.LIBKRUN_MAJOR}}.dylib | awk '/libvirglrenderer/ {print $1}')
+        if [ -n "$virgl" ]; then
+          cp -f "$virgl" bin/libvirglrenderer.1.dylib
+        fi
       - cp -f $(brew --prefix molten-vk)/lib/libMoltenVK.dylib bin/
       # Rewrite LC_ID_DYLIB (each dylib's own identity) for portable bundles
       - install_name_tool -id @loader_path/libkrun.{{.LIBKRUN_MAJOR}}.dylib bin/libkrun.{{.LIBKRUN_MAJOR}}.dylib
       - install_name_tool -id @loader_path/libkrunfw.{{.LIBKRUNFW_MAJOR}}.dylib bin/libkrunfw.{{.LIBKRUNFW_MAJOR}}.dylib
       - install_name_tool -id @loader_path/libepoxy.0.dylib bin/libepoxy.0.dylib
-      - install_name_tool -id @loader_path/libvirglrenderer.1.dylib bin/libvirglrenderer.1.dylib
+      - if [ -f bin/libvirglrenderer.1.dylib ]; then install_name_tool -id @loader_path/libvirglrenderer.1.dylib bin/libvirglrenderer.1.dylib; fi
       - install_name_tool -id @loader_path/libMoltenVK.dylib bin/libMoltenVK.dylib
       # Rewrite go-microvm-runner → libkrun reference
       - >-
@@ -107,6 +113,7 @@ tasks:
       # bundled sibling, independent of which formula provided it
       - |
         for f in bin/libkrun.{{.LIBKRUN_MAJOR}}.dylib bin/libvirglrenderer.1.dylib; do
+          [ -f "$f" ] || continue
           for dep in $(otool -L "$f" | tail -n +2 | awk '{print $1}' | grep '^/opt/homebrew' || true); do
             name=$(basename "$dep")
             if [ "$name" = "libvirglrenderer.1.dylib" ] || [ -f "bin/$name" ]; then
@@ -116,6 +123,7 @@ tasks:
         done
       # Remove stale Homebrew rpaths (ignore errors if none exist)
       - for f in bin/libkrun.{{.LIBKRUN_MAJOR}}.dylib bin/libkrunfw.{{.LIBKRUNFW_MAJOR}}.dylib bin/libepoxy.0.dylib bin/libvirglrenderer.1.dylib bin/libMoltenVK.dylib; do
+          [ -f "$f" ] || continue;
           for rp in $(otool -l "$f" 2>/dev/null | grep -A2 LC_RPATH | grep 'path /opt/homebrew' | awk '{print $2}'); do
             install_name_tool -delete_rpath "$rp" "$f" 2>/dev/null || true;
           done;
@@ -123,13 +131,14 @@ tasks:
       # Code-sign dylibs ad-hoc (no entitlements), then runner last with entitlements
       - codesign --force -s - bin/libMoltenVK.dylib
       - codesign --force -s - bin/libepoxy.0.dylib
-      - codesign --force -s - bin/libvirglrenderer.1.dylib
+      - if [ -f bin/libvirglrenderer.1.dylib ]; then codesign --force -s - bin/libvirglrenderer.1.dylib; fi
       - codesign --force -s - bin/libkrunfw.{{.LIBKRUNFW_MAJOR}}.dylib
       - codesign --force -s - bin/libkrun.{{.LIBKRUN_MAJOR}}.dylib
       - codesign --entitlements assets/entitlements.plist --force -s - bin/{{.RUNNER_NAME}}
       # Verify no Homebrew references remain in bundled files
       - |
         for f in bin/{{.RUNNER_NAME}} bin/libkrun.{{.LIBKRUN_MAJOR}}.dylib bin/libkrunfw.{{.LIBKRUNFW_MAJOR}}.dylib bin/libepoxy.0.dylib bin/libvirglrenderer.1.dylib bin/libMoltenVK.dylib; do
+          [ -f "$f" ] || continue
           if otool -L "$f" | grep -q /opt/homebrew; then
             echo "FAIL: $f still references /opt/homebrew"
             otool -L "$f" | grep /opt/homebrew
@@ -141,7 +150,6 @@ tasks:
       - bin/libkrun.{{.LIBKRUN_MAJOR}}.dylib
       - bin/libkrunfw.{{.LIBKRUNFW_MAJOR}}.dylib
       - bin/libepoxy.0.dylib
-      - bin/libvirglrenderer.1.dylib
       - bin/libMoltenVK.dylib
 
   build-dev-race:
@@ -324,8 +332,11 @@ tasks:
         staging="go-microvm-runtime-darwin-{{.HOST_ARCH}}"
         mkdir -p "${staging}"
         cp bin/go-microvm-runner bin/libkrun.{{.LIBKRUN_MAJOR}}.dylib \
-           bin/libepoxy.0.dylib bin/libvirglrenderer.1.dylib bin/libMoltenVK.dylib \
+           bin/libepoxy.0.dylib bin/libMoltenVK.dylib \
            "${staging}/"
+        if [ -f bin/libvirglrenderer.1.dylib ]; then
+          cp bin/libvirglrenderer.1.dylib "${staging}/"
+        fi
         echo "{{.TAG}}" > "${staging}/VERSION"
         tar czf "dist/${staging}.tar.gz" "${staging}"
         rm -rf "${staging}"
