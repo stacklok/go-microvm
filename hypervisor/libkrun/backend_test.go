@@ -543,17 +543,17 @@ func TestBackend_Start_NoDisks(t *testing.T) {
 	assert.Nil(t, spawner.captured.Disks)
 }
 
-func TestToRunnerVirtioFS_SimplifiedOwnership(t *testing.T) {
+func TestToRunnerVirtioFS(t *testing.T) {
 	t.Parallel()
 
 	got := toRunnerVirtioFS([]hypervisor.FilesystemMount{
 		{Tag: "workspace", HostPath: "/tmp/src", SimplifiedOwnership: true},
-		{Tag: "data", HostPath: "/tmp/data", ReadOnly: true},
+		{Tag: "data", HostPath: "/tmp/data", ReadOnly: true, DAXWindowSize: 1 << 20},
 	})
 
 	assert.Equal(t, []runner.VirtioFSMount{
 		{Tag: "workspace", HostPath: "/tmp/src", SimplifiedOwnership: true},
-		{Tag: "data", HostPath: "/tmp/data", ReadOnly: true},
+		{Tag: "data", HostPath: "/tmp/data", ReadOnly: true, DAXWindowSize: 1 << 20},
 	}, got)
 }
 

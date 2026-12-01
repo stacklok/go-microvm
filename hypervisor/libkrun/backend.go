@@ -225,6 +225,7 @@ func toRunnerVirtioFS(mounts []hypervisor.FilesystemMount) []runner.VirtioFSMoun
 			HostPath:            m.HostPath,
 			ReadOnly:            m.ReadOnly,
 			SimplifiedOwnership: m.SimplifiedOwnership,
+			DAXWindowSize:       m.DAXWindowSize,
 		}
 	}
 	return out

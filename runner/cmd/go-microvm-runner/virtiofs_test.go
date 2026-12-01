@@ -117,6 +117,52 @@ func TestVirtioFSMountJSONSelectsHostEnforcement(t *testing.T) {
 	}}, recorder.v3Calls)
 }
 
+func TestDAXWindowSizeSelectsVirtioFS3(t *testing.T) {
+	t.Parallel()
+
+	var cfg Config
+	require.NoError(t, json.Unmarshal([]byte(`{
+		"root_path":"/rootfs",
+		"num_vcpus":1,
+		"ram_mib":512,
+		"virtiofs_mounts":[
+			{"tag":"rw","path":"/host/rw","dax_window_size":268435456},
+			{"tag":"ro","path":"/host/ro","read_only":true,"dax_window_size":1048576}
+		]
+	}`), &cfg))
+
+	recorder := &recordingVirtioFSMounter{}
+	for _, mount := range cfg.VirtioFSMounts {
+		require.NoError(t, addVirtioFSMount(recorder, mount))
+	}
+
+	require.Empty(t, recorder.legacyCalls)
+	require.Empty(t, recorder.v4Calls)
+	require.Equal(t, []virtioFS3Call{
+		{mount: VirtioFSMount{Tag: "rw", Path: "/host/rw"}, shmSize: 256 << 20},
+		{mount: VirtioFSMount{Tag: "ro", Path: "/host/ro", ReadOnly: true}, shmSize: 1 << 20},
+	}, recorder.v3Calls)
+}
+
+func TestDAXWindowSizeWithSimplifiedOwnership(t *testing.T) {
+	t.Parallel()
+
+	if runtime.GOOS != "darwin" {
+		t.Skip("simplified ownership is only supported on macOS hosts")
+	}
+
+	recorder := &recordingVirtioFSMounter{}
+	require.NoError(t, addVirtioFSMount(recorder, VirtioFSMount{
+		Tag: "rw", Path: "/host/rw", SimplifiedOwnership: true, DAXWindowSize: 1 << 20,
+	}))
+
+	require.Empty(t, recorder.legacyCalls)
+	require.Empty(t, recorder.v3Calls)
+	require.Equal(t, []virtioFS4Call{
+		{mount: VirtioFSMount{Tag: "rw", Path: "/host/rw"}, shmSize: 1 << 20, semantics: krun.FSSemanticsLinuxSimplified},
+	}, recorder.v4Calls)
+}
+
 func TestReadOnlyVirtioFSMountDoesNotDowngrade(t *testing.T) {
 	t.Parallel()
 

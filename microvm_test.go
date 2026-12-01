@@ -119,7 +119,7 @@ func TestToHypervisorMounts(t *testing.T) {
 	mounts := []VirtioFSMount{
 		{Tag: "workspace", HostPath: "/home/user/src"},
 		{Tag: "data", HostPath: "/var/data", ReadOnly: true},
-		{Tag: "project", HostPath: "/home/user/project", SimplifiedOwnership: true},
+		{Tag: "project", HostPath: "/home/user/project", SimplifiedOwnership: true, DAXWindowSize: 1 << 20},
 	}
 
 	result := toHypervisorMounts(mounts)
@@ -133,6 +133,8 @@ func TestToHypervisorMounts(t *testing.T) {
 	assert.True(t, result[1].ReadOnly)
 	assert.False(t, result[1].SimplifiedOwnership)
 	assert.True(t, result[2].SimplifiedOwnership)
+	assert.Zero(t, result[1].DAXWindowSize)
+	assert.Equal(t, uint64(1<<20), result[2].DAXWindowSize)
 }
 
 func TestToHypervisorMounts_Empty(t *testing.T) {

@@ -24,10 +24,10 @@ func addVirtioFSMount(ctx virtioFSMounter, mount VirtioFSMount) error {
 		if runtime.GOOS != "darwin" {
 			return fmt.Errorf("virtiofs mount %q: simplified ownership is only supported on macOS hosts", mount.Tag)
 		}
-		return ctx.AddVirtioFS4(mount.Tag, mount.Path, 0, mount.ReadOnly, krun.FSSemanticsLinuxSimplified)
+		return ctx.AddVirtioFS4(mount.Tag, mount.Path, mount.DAXWindowSize, mount.ReadOnly, krun.FSSemanticsLinuxSimplified)
 	}
-	if mount.ReadOnly {
-		return ctx.AddVirtioFS3(mount.Tag, mount.Path, 0, true)
+	if mount.ReadOnly || mount.DAXWindowSize > 0 {
+		return ctx.AddVirtioFS3(mount.Tag, mount.Path, mount.DAXWindowSize, mount.ReadOnly)
 	}
 	return ctx.AddVirtioFS(mount.Tag, mount.Path)
 }

@@ -125,7 +125,9 @@ C API:
    - If `PortForwards` is set (default path), create an in-process
      VirtualNetwork with a socketpair and pass the VM-side fd to libkrun
 7. Add virtio-fs mounts via legacy `AddVirtioFS()` for read-write mounts or
-   `AddVirtioFS3(..., readOnly=true)` for host-enforced read-only mounts
+   `AddVirtioFS3(..., readOnly=true)` for host-enforced read-only mounts;
+   mounts with a `DAXWindowSize` use `AddVirtioFS3()` (or `AddVirtioFS4()`
+   with `SimplifiedOwnership`) to pass the DAX window size
 8. Set console output via `SetConsoleOutput()` (if log path provided)
 9. Call `krun_start_enter()` which takes over the process
 
