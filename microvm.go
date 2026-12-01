@@ -676,6 +676,7 @@ func toHypervisorMounts(mounts []VirtioFSMount) []hypervisor.FilesystemMount {
 			HostPath:            m.HostPath,
 			ReadOnly:            m.ReadOnly,
 			SimplifiedOwnership: m.SimplifiedOwnership,
+			DAXWindowSize:       m.DAXWindowSize,
 		}
 	}
 	return out

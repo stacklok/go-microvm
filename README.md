@@ -181,6 +181,11 @@ path implicitly changes mode or ownership. See
 Mounts with `SimplifiedOwnership` (macOS hosts only) instead present every
 file as owned by the requesting guest process without startup ownership
 preparation ([details](docs/MACOS.md#simplified-ownership-semantics)).
+A non-zero `DAXWindowSize` gives a mount a DAX shared memory window of that
+many bytes. A guest that mounts the share with `-o dax=always` maps file pages
+from the host directly instead of copying them through FUSE requests, so a
+guest and a host process mapping the same file share memory. The guest decides
+whether to use DAX; go-microvm's guest init does not pass `dax=always`.
 
 ## Advanced Usage
 

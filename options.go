@@ -129,6 +129,16 @@ type VirtioFSMount struct {
 	// the semantics; Run rejects it elsewhere. It cannot be combined with
 	// OverrideUID. Requires the libkrun krun_add_virtiofs4 API.
 	SimplifiedOwnership bool
+	// DAXWindowSize, when > 0, gives the virtio-fs device a DAX shared memory
+	// window of this many bytes (rounded up to the host page size by libkrun).
+	// A guest that mounts the share with the dax=always option then maps file
+	// pages straight from the host page cache instead of copying them through
+	// FUSE requests, so guest and host processes mapping the same file share
+	// memory. The window is reserved in guest physical address space, not
+	// allocated, and a guest that mounts without DAX never touches it. Read-only
+	// mounts accept only read mappings. A zero value disables DAX. Requires the
+	// libkrun krun_add_virtiofs3 API.
+	DAXWindowSize uint64
 }
 
 // EgressPolicy restricts outbound VM traffic to specific DNS hostnames.

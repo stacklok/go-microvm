@@ -97,4 +97,7 @@ type VirtioFSMount struct {
 	// SimplifiedOwnership selects libkrun's simplified Linux permission
 	// semantics, where every guest process sees itself as the file owner.
 	SimplifiedOwnership bool `json:"simplified_ownership,omitempty"`
+	// DAXWindowSize is the size in bytes of the device's DAX shared memory
+	// window. Zero disables DAX.
+	DAXWindowSize uint64 `json:"dax_window_size,omitempty"`
 }

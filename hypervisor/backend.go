@@ -108,6 +108,9 @@ type FilesystemMount struct {
 	// SimplifiedOwnership requests permission semantics where every guest
 	// process sees itself as the owner of every file.
 	SimplifiedOwnership bool
+	// DAXWindowSize is the size in bytes of the device's DAX shared memory
+	// window. Zero disables DAX.
+	DAXWindowSize uint64
 }
 
 // Disk attaches a host disk image to the guest as a block device.
