@@ -101,6 +101,14 @@ func SpawnProcess(ctx context.Context, cfg Config) (*Process, error) {
 	if err != nil {
 		return nil, fmt.Errorf("runner binary not found: %w", err)
 	}
+	// Resolve once, before exec, so the path recorded for identity checks is
+	// the one the kernel reports in /proc/<pid>/exe.
+	if runtime.GOOS == "linux" && filepath.IsAbs(runnerPath) {
+		runnerPath, err = filepath.EvalSymlinks(runnerPath)
+		if err != nil {
+			return nil, fmt.Errorf("resolve runner path: %w", err)
+		}
+	}
 
 	configJSON, err := json.Marshal(cfg)
 	if err != nil {
