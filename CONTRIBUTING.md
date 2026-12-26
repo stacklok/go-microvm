@@ -63,6 +63,46 @@ Run `task --list` for the full list. Key tasks for development:
 - **CGO boundary**: only `krun/` and `runner/cmd/go-microvm-runner/` use CGO.
   Never import `krun` from other packages.
 
+## Developer Certificate of Origin (DCO)
+
+All commits must include a `Signed-off-by` trailer certifying that you agree to
+the [Developer Certificate of Origin (DCO) 1.1](https://developercertificate.org/)
+and have the right to submit the code under this project's open source license.
+
+### Signing off commits
+
+Add the `-s` (or `--signoff`) flag when committing:
+
+```sh
+git commit -s -m "feat: add example"
+```
+
+Git appends a trailer using your configured `user.name` and `user.email`:
+
+```text
+Signed-off-by: Jane Doe <jane@example.org>
+```
+
+GitHub private `users.noreply.github.com` addresses are accepted as long as the
+name and email in `Signed-off-by` match the commit author or committer. Commits
+made through the GitHub web UI are signed off automatically.
+
+### Fixing commits that failed the DCO check
+
+If you forgot `-s` on your most recent commit:
+
+```sh
+git commit --amend --no-edit --signoff
+git push --force-with-lease
+```
+
+If multiple commits on your branch are missing a sign-off:
+
+```sh
+git rebase --signoff origin/main
+git push --force-with-lease
+```
+
 ## Commit Guidelines
 
 - Imperative mood, capitalized, no trailing period
