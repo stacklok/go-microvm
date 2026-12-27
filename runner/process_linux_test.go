@@ -20,6 +20,18 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// fakeRunnerEnv makes the test binary act as a long-lived runner process so
+// SpawnProcess can exec a real binary through a symlinked path.
+const fakeRunnerEnv = "GO_MICROVM_TEST_FAKE_RUNNER"
+
+func TestMain(m *testing.M) {
+	if os.Getenv(fakeRunnerEnv) != "" {
+		time.Sleep(time.Minute)
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
+
 func TestIsExpectedProcess_Self(t *testing.T) {
 	// Our own process should match our own executable.
 	selfExe, err := os.Executable()
@@ -156,4 +168,28 @@ func TestRunnerCommand_ProcessNameVisibleInProc(t *testing.T) {
 	assert.Equal(t, []string{"test-vm-runner", "30"}, args)
 	// Process identity checks use /proc/<pid>/exe, which still names the binary.
 	assert.True(t, isExpectedProcess(cmd.Process.Pid, sleep))
+}
+
+func TestSpawnProcess_SymlinkedRunnerParentStaysAlive(t *testing.T) {
+	t.Setenv(fakeRunnerEnv, "1")
+
+	self, err := os.Executable()
+	require.NoError(t, err)
+
+	base := t.TempDir()
+	realDir := filepath.Join(base, "real")
+	require.NoError(t, os.MkdirAll(filepath.Join(realDir, "sub"), 0o700))
+	require.NoError(t, os.Symlink(self, filepath.Join(realDir, runnerBinaryName)))
+	link := filepath.Join(base, "link")
+	require.NoError(t, os.Symlink(filepath.Join(realDir, "sub"), link))
+
+	proc, err := SpawnProcess(context.Background(), Config{
+		// The kernel follows link before interpreting "..".
+		RunnerPath: link + "/../" + runnerBinaryName,
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = proc.cmd.Process.Kill() })
+	require.True(t, proc.IsAlive(), "runner reached via symlinked parent must be reported alive")
+	require.NoError(t, proc.Stop(t.Context()))
+	assert.False(t, proc.IsAlive())
 }
